@@ -10,6 +10,8 @@ OVERLAY = Path(__file__).resolve().parents[1]
 PATCHES = (
     "patch_next128.py",
     "patch_folder_memcard_64mb.py",
+    "patch_texture_mode_settings.py",
+    "patch_configstore_settings_verify.py",
     "prepare_texture_modes.py",
     "verify_texture_modes.py",
     "patch_atlas_alpha.py",
@@ -92,5 +94,8 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
+
+
+
 
 

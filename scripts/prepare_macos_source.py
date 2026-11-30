@@ -37,6 +37,7 @@ PATCHES = (
     "verify_fastmem_128.py",
     "verify_fastmem_emit.py",
     "patch_macos_branding.py",
+    "patch_macos_dependency_downloads.py",
 )
 
 

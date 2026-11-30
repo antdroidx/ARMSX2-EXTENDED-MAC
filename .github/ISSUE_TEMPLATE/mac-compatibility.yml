@@ -1,0 +1,40 @@
+name: Mac compatibility report
+description: Report an ARMSX2 Extended macOS issue
+title: "[Mac]: "
+labels: ["macOS", "testing"]
+body:
+  - type: markdown
+    attributes:
+      value: Please do not attach copyrighted BIOS or game files.
+  - type: input
+    id: hardware
+    attributes:
+      label: Mac hardware
+      description: Model, chip, RAM
+    validations:
+      required: true
+  - type: input
+    id: os
+    attributes:
+      label: macOS version
+    validations:
+      required: true
+  - type: dropdown
+    id: textures
+    attributes:
+      label: Legacy NEXT texture pack
+      options: ["Installed", "Not installed", "Unknown"]
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: Include the game revision, renderer, reproduction steps, and result without replacement textures.
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs or screenshots
+      description: Drag a text log or screenshot here. Remove personal paths if desired.

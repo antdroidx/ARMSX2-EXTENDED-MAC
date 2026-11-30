@@ -1,0 +1,173 @@
+name: Build macOS ARM64
+
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      publish_release:
+        description: Publish the successful build as a preview release
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: macos-arm64-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Native Apple Silicon build
+    runs-on: macos-26
+    timeout-minutes: 180
+    env:
+      SOURCE_REPOSITORY: https://github.com/SgtBilko76/ARMSX2-3D.git
+      SOURCE_COMMIT: f4904cb5e3b322178e3815683e221f3ab9354d2e
+      HOMEBREW_NO_ANALYTICS: 1
+      HOMEBREW_NO_INSTALL_CLEANUP: 1
+
+    steps:
+      - name: Check out overlay
+        uses: actions/checkout@v4
+
+      - name: Use Xcode 26.5
+        run: sudo xcode-select -s /Applications/Xcode_26.5.app
+
+      - name: Install Metal toolchain
+        run: |
+          for attempt in {1..5}; do
+            xcrun metal -v && break
+            xcodebuild -downloadComponent MetalToolchain
+          done
+          xcrun metal -v
+
+      - name: Install build tools
+        run: |
+          brew install ccache nasm
+          python3 -m venv "$RUNNER_TEMP/overlay-venv"
+          "$RUNNER_TEMP/overlay-venv/bin/python" -m pip install --upgrade PyYAML
+
+      - name: Fetch pinned Extended source
+        run: |
+          set -euxo pipefail
+          git init src
+          git -C src remote add origin "$SOURCE_REPOSITORY"
+          git -C src fetch --depth 1 origin "$SOURCE_COMMIT"
+          git -C src checkout --detach FETCH_HEAD
+          test "$(git -C src rev-parse HEAD)" = "$SOURCE_COMMIT"
+          git -C src submodule update --init --recursive --depth 1
+
+      - name: Apply and verify Extended macOS overlay
+        run: "\"$RUNNER_TEMP/overlay-venv/bin/python\" scripts/prepare_macos_source.py src"
+
+      - name: Cache native dependencies
+        id: cache-deps
+        uses: actions/cache@v4
+        with:
+          path: ~/deps
+          key: macos-26-arm64-deps-${{ hashFiles('src/.github/workflows/scripts/macos/*', 'src/.github/workflows/scripts/common/*.patch') }}
+
+      - name: Build native dependencies
+        if: steps.cache-deps.outputs.cache-hit != 'true'
+        working-directory: src
+        run: .github/workflows/scripts/macos/build-dependencies-universal.sh "$HOME/deps"
+
+      - name: Bundle community patch database
+        working-directory: src/bin/resources
+        run: curl --fail --location --retry 3 https://github.com/PCSX2/pcsx2_patches/releases/latest/download/patches.zip -o patches.zip
+
+      - name: Cache compiler objects
+        uses: actions/cache@v4
+        with:
+          path: .ccache
+          key: macos-26-arm64-ccache-${{ github.run_id }}
+          restore-keys: macos-26-arm64-ccache-
+
+      - name: Configure ARM64 release
+        working-directory: src
+        env:
+          CCACHE_DIR: ${{ github.workspace }}/.ccache
+        run: |
+          cmake -S . -B build \
+            -DCMAKE_PREFIX_PATH="$HOME/deps" \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_OSX_ARCHITECTURES=arm64 \
+            -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0 \
+            -DDISABLE_ADVANCE_SIMD=ON \
+            -DCMAKE_INTERPROCEDURAL_OPTIMIZATION=OFF \
+            -DCMAKE_C_COMPILER_LAUNCHER=ccache \
+            -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
+            -DCMAKE_DISABLE_PRECOMPILE_HEADERS=ON
+
+      - name: Compile ARM64 application
+        working-directory: src
+        env:
+          CCACHE_DIR: ${{ github.workspace }}/.ccache
+        run: |
+          cmake --build build --parallel "$(getconf _NPROCESSORS_ONLN)"
+          cmake --build build --target pcsx2-gsrunner --parallel "$(getconf _NPROCESSORS_ONLN)"
+          ccache -s
+
+      - name: Run unit and recompiler tests
+        working-directory: src
+        run: |
+          cmake --build build --target unittests --parallel "$(getconf _NPROCESSORS_ONLN)"
+          TESTBIN="$(find build -type f -name recompiler_tests -perm +111 | head -n 1)"
+          test -n "$TESTBIN"
+          ARMSX2_FORCE_DUAL_MAP=1 "$TESTBIN"
+
+      - name: Package ad-hoc signed preview
+        id: package
+        run: |
+          set -euxo pipefail
+          APP_PATH="$(find src/build -type d \( -name 'ARMSX2.app' -o -name 'PCSX2.app' \) | head -n 1)"
+          test -n "$APP_PATH"
+          codesign --force --deep --sign - "$APP_PATH"
+          codesign --verify --deep --strict --verbose=2 "$APP_PATH"
+          VERSION="$(tr -d '\r\n' < VERSION)"
+          PACKAGE="ARMSX2-Extended-macOS-arm64-$VERSION.tar.xz"
+          mv "$APP_PATH" "ARMSX2 Extended.app"
+          tar --options xz:compression-level=9 -cJf "$PACKAGE" "ARMSX2 Extended.app"
+          shasum -a 256 "$PACKAGE" > "$PACKAGE.sha256"
+          echo "package=$PACKAGE" >> "$GITHUB_OUTPUT"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ARMSX2-Extended-macOS-arm64-${{ steps.package.outputs.version }}
+          path: |
+            ${{ steps.package.outputs.package }}
+            ${{ steps.package.outputs.package }}.sha256
+          if-no-files-found: error
+
+      - name: Publish community preview
+        if: github.event_name == 'workflow_dispatch' && inputs.publish_release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PACKAGE: ${{ steps.package.outputs.package }}
+          VERSION: ${{ steps.package.outputs.version }}
+        run: |
+          set -euxo pipefail
+          TAG="v$VERSION"
+          NOTES="$RUNNER_TEMP/release-notes.md"
+          {
+            echo "Native Apple Silicon preview of ARMSX2 Extended with legacy NCAA NEXT texture compatibility."
+            echo
+            echo "This build is compiled and source-tested on macOS ARM64. Physical M1-M5 gameplay feedback is still needed."
+            echo
+            echo "The app is ad-hoc signed. Use right-click > Open on first launch, or remove quarantine with:"
+            echo '`xattr -dr com.apple.quarantine "ARMSX2 Extended.app"`'
+          } > "$NOTES"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$PACKAGE" "$PACKAGE.sha256" --clobber
+          else
+            gh release create "$TAG" "$PACKAGE" "$PACKAGE.sha256" \
+              --prerelease \
+              --title "ARMSX2 Extended for Apple Silicon $VERSION" \
+              --notes-file "$NOTES"
+          fi
+

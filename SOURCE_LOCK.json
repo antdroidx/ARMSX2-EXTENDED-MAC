@@ -1,0 +1,7 @@
+{
+  "overlay": "ARMSX2 Extended 0.2.5-RC4 texture compatibility overlay",
+  "source_repository": "https://github.com/SgtBilko76/ARMSX2-3D",
+  "source_commit": "f4904cb5e3b322178e3815683e221f3ab9354d2e",
+  "target": "macOS arm64 (Apple Silicon M1-M5)",
+  "preview_version": "0.1.0-preview"
+}

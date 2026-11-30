@@ -53,16 +53,19 @@ def main() -> None:
     if not (source / "pcsx2/GS/Renderers/HW/GSTextureReplacements.cpp").is_file():
         raise SystemExit("Expected an extracted ARMSX2 source tree")
 
-    subprocess.run(
-        ["git", "apply", "--check", "--ignore-space-change", "--ignore-whitespace", str(OVERLAY / "patches/arm64-selective.patch")],
-        cwd=source,
-        check=True,
-    )
-    subprocess.run(
-        ["git", "apply", "--ignore-space-change", "--ignore-whitespace", str(OVERLAY / "patches/arm64-selective.patch")],
-        cwd=source,
-        check=True,
-    )
+    patch_files = ("arm64-selective.patch", "oboe-safe-bursts.patch")
+    for patch_file in patch_files:
+        patch = OVERLAY / "patches" / patch_file
+        subprocess.run(
+            ["git", "apply", "--check", "--ignore-space-change", "--ignore-whitespace", str(patch)],
+            cwd=source,
+            check=True,
+        )
+        subprocess.run(
+            ["git", "apply", "--ignore-space-change", "--ignore-whitespace", str(patch)],
+            cwd=source,
+            check=True,
+        )
 
     checks = {
         "verify_texture_modes.py",
@@ -94,8 +97,3 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
-
-
-
-
-

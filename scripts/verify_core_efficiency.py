@@ -25,20 +25,37 @@ insertion = (repo/'tests/cache_insert_harness.cpp').read_text().replace('// STAT
 audio_functions = function(audio, 'oboe::DataCallbackResult OboeAudioStream::onAudioReady(')+'\n'+function(audio, 'bool OboeAudioStream::Open()')
 assert 'builder.setFramesPerDataCallback(2048)' not in audio_functions, 'Use cpu-audio variant for this candidate'
 prelude = r'''
-#include <sched.h>
-#include <sys/syscall.h>
+#include <cerrno>
+#include <cstddef>
+#include <sys/types.h>
 using u64=uint64_t;
+struct mock_cpu_set_t { u64 mask; };
+constexpr long k_gettid=42;
 int affinity_calls=0, warning_calls=0, info_calls=0, affinity_result=-1;
 u64 performance_mask=0;
-long fake_syscall(long request) { assert(request==SYS_gettid);return 42; }
-int fake_affinity(pid_t tid,size_t,const cpu_set_t* set) {
+void mock_cpu_zero(mock_cpu_set_t* set) { set->mask=0; }
+void mock_cpu_set(unsigned cpu, mock_cpu_set_t* set) { set->mask |= u64(1) << cpu; }
+bool mock_cpu_isset(unsigned cpu, const mock_cpu_set_t* set) { return (set->mask & (u64(1) << cpu)) != 0; }
+long fake_syscall(long request) { assert(request==k_gettid);return 42; }
+int fake_affinity(pid_t tid,size_t,const mock_cpu_set_t* set) {
     assert(tid==42);
-    for(int i=0;i<64;++i) assert(!!CPU_ISSET(i,set)==!!(performance_mask&(u64(1)<<i)));
+    for(unsigned i=0;i<64;++i) assert(mock_cpu_isset(i,set)==!!(performance_mask&(u64(1)<<i)));
     ++affinity_calls;return affinity_result;
 }
 namespace VMManager::Internal { u64 GetPerformanceClusterAffinityMask(){return performance_mask;} }
+#undef SYS_gettid
+#undef syscall
+#undef sched_setaffinity
+#undef CPU_ZERO
+#undef CPU_SET
+#undef CPU_ISSET
+#define SYS_gettid k_gettid
 #define syscall fake_syscall
 #define sched_setaffinity fake_affinity
+#define cpu_set_t mock_cpu_set_t
+#define CPU_ZERO mock_cpu_zero
+#define CPU_SET mock_cpu_set
+#define CPU_ISSET mock_cpu_isset
 #define INFO_LOG(...) (++info_calls)
 #define WARNING_LOG(...) (++warning_calls)
 #define __ANDROID__ 1

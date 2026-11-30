@@ -112,8 +112,11 @@ void map_host_page(u32 va,u32 pa){
 }
 bool write_faults(volatile u8* p){
  const pid_t child=fork();assert(child>=0);
- if(child==0){signal(SIGSEGV,SIG_DFL);*p=17;_exit(0);}
- int status=0;assert(waitpid(child,&status,0)==child);return WIFSIGNALED(status)&&WTERMSIG(status)==SIGSEGV;
+ if(child==0){
+  signal(SIGSEGV,SIG_DFL);signal(SIGBUS,SIG_DFL);*p=17;_exit(0);
+ }
+ int status=0;assert(waitpid(child,&status,0)==child);
+ return WIFSIGNALED(status)&&(WTERMSIG(status)==SIGSEGV||WTERMSIG(status)==SIGBUS);
 }
 int main(){
  char path[]="/tmp/armsx2-fastmem-XXXXXX";backing_fd=mkstemp(path);assert(backing_fd>=0);unlink(path);

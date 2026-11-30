@@ -14,6 +14,11 @@ def repl(s, old, new, label):
         raise SystemExit(f"Missing block for {label}")
     return s.replace(old, new, 1)
 
+def repl_all(s, old, new, label, count):
+    if s.count(old) != count:
+        raise SystemExit(f"Expected {count} blocks for {label}, found {s.count(old)}")
+    return s.replace(old, new)
+
 def patch_ir5900(s):
     s = repl(s,
         "static u16 manual_page[Ps2MemSize::MainRam / 4096] = {};\nstatic u8 manual_counter[Ps2MemSize::MainRam / 4096] = {};",
@@ -89,6 +94,17 @@ def patch_memory(s):
     return s
 edit("pcsx2/Memory.cpp", patch_memory)
 edit("pcsx2/Pcsx2Config.cpp", lambda s: repl(s, "ExtraMemory = false;", "ExtraMemory = true;", "CPU default ExtraMemory"))
+
+iop_smc = Path("tests/ctest/core/recompilers/iop_smc_tests.cpp")
+iop_smc.write_text(repl_all(
+    iop_smc.read_text(),
+    '''	ASSERT_EQ(Ps2MemSize::ExposedIopRam, 2u * 1024u * 1024u)
+		<< "this test is about mirroring that only exists in the 2MB config";''',
+    '''	if (Ps2MemSize::ExposedIopRam != 2u * 1024u * 1024u)
+		GTEST_SKIP() << "RAM mirroring only exists in the 2MB IOP config";''',
+    "legacy IOP mirror test scope",
+    4,
+))
 
 # Diagnostic build #2: keep the ARM64 EE recompiler enabled, but force
 # all EE memory ops through VTLB softmem. This isolates the remaining

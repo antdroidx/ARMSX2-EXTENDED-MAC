@@ -6,7 +6,8 @@ Updates the earlier RC4-based Mac preview with the Android Extended 0.2.7 engine
 - Update live texture-source alpha ranges together with asynchronous replacement texture swaps.
 - Cache repeated expanded-palette lookups, including the Metal renderer. Carry the Android Vulkan pipeline-cache and once-per-presentation VMA changes for builds that enable Vulkan.
 - Expose Auto, Legacy and Current texture replacement modes in the Qt graphics settings, with global and per-game persistence. Auto selects Legacy for NCAA Football 06 / NEXT (`SLUS-21214`).
-- Retain the native ARM64 recompilers, Mac fastmem fault handling, 128 MB EE RAM, folder memory cards and existing texture index/streaming patches.
+- Preserve existing folder memory-card geometry, matching Android 0.2.7. The former Mac overlay's forced 64 MB capacity is removed; opening a card does not resize it.
+- Retain the native ARM64 recompilers, Mac fastmem fault handling, 128 MB EE RAM and existing texture index/streaming patches.
 
 The application is a native Apple Silicon macOS build using the desktop Qt interface and Metal renderer. Android's interface and custom Turnip driver support are platform-specific and are not part of this Mac build.
 

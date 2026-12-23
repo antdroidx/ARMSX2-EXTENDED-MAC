@@ -23,7 +23,7 @@ xattr -dr com.apple.quarantine "ARMSX2 Extended.app"
 - Auto/Legacy/Current texture replacement selection in the desktop graphics settings, globally or per game.
 - Persistent texture filename indexing and bounded async texture streaming.
 - 128 MB exposed EE RAM and selectable fast memory.
-- 64 MB folder memory cards.
+- Folder memory cards with the existing stored geometry preserved, matching Android 0.2.7.
 - NCAA defaults: mipmapping off, PS2 bilinear and trilinear filtering.
 - Metal rendering and the desktop PCSX2 Qt interface.
 

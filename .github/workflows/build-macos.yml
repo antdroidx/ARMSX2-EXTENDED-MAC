@@ -125,6 +125,9 @@ jobs:
           set -euxo pipefail
           APP_PATH="$(find src/build -type d \( -name 'ARMSX2.app' -o -name 'PCSX2.app' \) | head -n 1)"
           test -n "$APP_PATH"
+          EXECUTABLE="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$APP_PATH/Contents/Info.plist")"
+          lipo -verify_arch arm64 "$APP_PATH/Contents/MacOS/$EXECUTABLE"
+          cp SOURCE_LOCK.json "$APP_PATH/Contents/Resources/ARMSX2-Extended-source-lock.json"
           codesign --force --deep --sign - "$APP_PATH"
           codesign --verify --deep --strict --verbose=2 "$APP_PATH"
           VERSION="$(tr -d '\r\n' < VERSION)"
@@ -154,14 +157,7 @@ jobs:
           set -euxo pipefail
           TAG="v$VERSION"
           NOTES="$RUNNER_TEMP/release-notes.md"
-          {
-            echo "Native Apple Silicon preview of ARMSX2 Extended with legacy NCAA NEXT texture compatibility."
-            echo
-            echo "This build is compiled and source-tested on macOS ARM64. Physical M1-M5 gameplay feedback is still needed."
-            echo
-            echo "The app is ad-hoc signed. Use right-click > Open on first launch, or remove quarantine with:"
-            echo '`xattr -dr com.apple.quarantine "ARMSX2 Extended.app"`'
-          } > "$NOTES"
+          cp RELEASE_NOTES_0.2.7.md "$NOTES"
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" "$PACKAGE" "$PACKAGE.sha256" --clobber
           else

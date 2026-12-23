@@ -14,9 +14,15 @@ PATCHES = (
     "patch_configstore_settings_verify.py",
     "prepare_texture_modes.py",
     "verify_texture_modes.py",
-    "patch_atlas_alpha.py",
+    "patch_replacement_alpha_tracking.py",
+    "verify_replacement_alpha_tracking.py",
+    "patch_legacy_opacity.py",
+    "verify_legacy_opacity.py",
+    "patch_metal_legacy_opacity.py",
+    "verify_metal_legacy_opacity.py",
+    "patch_upstream_gs_efficiency.py",
+    "verify_upstream_gs_efficiency.py",
     "patch_cover_launch_128111.py",
-    "verify_atlas_alpha.py",
     "patch_texture_index_cache.py",
     "patch_conservative_gs.py",
     "verify_conservative_gs.py",
@@ -37,7 +43,9 @@ PATCHES = (
     "verify_fastmem_128.py",
     "verify_fastmem_emit.py",
     "patch_macos_branding.py",
+    "patch_macos_texture_settings.py",
     "patch_macos_dependency_downloads.py",
+    "verify_replacement_alpha_passthrough.py",
 )
 
 
@@ -70,7 +78,11 @@ def main() -> None:
 
     checks = {
         "verify_texture_modes.py",
-        "verify_atlas_alpha.py",
+        "verify_replacement_alpha_tracking.py",
+        "verify_legacy_opacity.py",
+        "verify_metal_legacy_opacity.py",
+        "verify_upstream_gs_efficiency.py",
+        "verify_replacement_alpha_passthrough.py",
         "verify_conservative_gs.py",
         "verify_texture_streaming.py",
         "verify_ncaa_presets.py",
@@ -89,7 +101,7 @@ def main() -> None:
 
     if not args.skip_checks:
         subprocess.run(
-            [sys.executable, "-X", "utf8", "-m", "unittest", "discover", "-s", "tests", "-p", "test_texture_index.py", "-v"],
+            [sys.executable, "-X", "utf8", "-m", "unittest", "discover", "-s", "tests", "-v"],
             cwd=OVERLAY,
             check=True,
         )

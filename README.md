@@ -1,6 +1,6 @@
 # ARMSX2 Extended for Apple Silicon
 
-A native macOS ARM64 preview of the ARMSX2 Extended engine used by NCAA NEXT.
+A native macOS ARM64 preview of ARMSX2 Extended, updated with the Android 0.2.7 engine fixes.
 
 This repository keeps the legacy texture replacement behavior that current upstream ARMSX2 does not match. Its source overlay preserves both legacy JD4029 and current hashing, with `Auto` selecting legacy hashing for NCAA Football 06 (`SLUS-21214`).
 
@@ -17,7 +17,10 @@ xattr -dr com.apple.quarantine "ARMSX2 Extended.app"
 ## What is included
 
 - Native Apple Silicon ARM64 EE, IOP, VU0, and VU1 recompilers.
-- Legacy texture hash compatibility and the verified NCAA atlas alpha correction.
+- Legacy texture hash compatibility and Android 0.2.7's opacity correction, including native Metal support. Replacement pixels and stored alpha are preserved; the older atlas pixel conversion is disabled.
+- Coherent alpha metadata when asynchronous replacements update cached textures.
+- Repeated palette/pipeline lookup caches and once-per-frame Vulkan allocator updates. Palette caching also benefits Metal; Vulkan-specific changes apply only to Vulkan builds.
+- Auto/Legacy/Current texture replacement selection in the desktop graphics settings, globally or per game.
 - Persistent texture filename indexing and bounded async texture streaming.
 - 128 MB exposed EE RAM and selectable fast memory.
 - 64 MB folder memory cards.
@@ -28,7 +31,7 @@ No game, BIOS, or copyrighted texture files are included. Use a BIOS dumped from
 
 ## Testing status
 
-The build is compiled and checked on GitHub-hosted Apple Silicon macOS runners. Those checks cover source patch integrity, texture hashing, alpha normalization, texture cache/streaming behavior, Vulkan sampler and transfer behavior, VIF pairing, and fastmem mapping.
+The build workflow compiles and checks the app on GitHub-hosted Apple Silicon macOS runners. Those checks cover source patch integrity, texture hashing, Metal/Vulkan/OpenGL opacity factors, asynchronous alpha metadata, palette/pipeline cache lifetimes, texture cache/streaming behavior, Vulkan sampler and transfer behavior, VIF pairing, and fastmem mapping. Native Metal shaders are compiled as part of the app build. See [0.2.7 Mac release notes](RELEASE_NOTES_0.2.7.md) for scope and test limits.
 
 Gameplay testing on physical M1-M5 Macs is still community work. When reporting results, include:
 
@@ -42,7 +45,7 @@ Please report reproducible issues in [Issues](../../issues).
 
 ## Reproducible build
 
-The build pins `SgtBilko76/ARMSX2-3D` commit `f4904cb5e3b322178e3815683e221f3ab9354d2e`, then applies the scripts in `scripts/` in a fixed order. The source lock is recorded in `SOURCE_LOCK.json`.
+The build pins `SgtBilko76/ARMSX2-3D` commit `f4904cb5e3b322178e3815683e221f3ab9354d2e`, then applies the scripts in `scripts/` in a fixed order. Android 0.2.7 fixes come from overlay commit `5dca560600b9a52d02e95ef746d92fc1f01eb929`; macOS platform fixes remain in place. Both revisions are recorded in `SOURCE_LOCK.json`.
 
 To inspect or replay the overlay locally:
 

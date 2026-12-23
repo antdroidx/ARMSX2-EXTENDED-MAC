@@ -1,7 +1,9 @@
 {
-  "overlay": "ARMSX2 Extended 0.2.5-RC4 texture compatibility overlay",
+  "overlay": "ARMSX2 Extended 0.2.7 with native Metal Legacy opacity",
+  "android_overlay_repository": "https://github.com/antdroidx/ARMSX2-NCAA-NEXT-ANDROID",
+  "android_overlay_commit": "5dca560600b9a52d02e95ef746d92fc1f01eb929",
   "source_repository": "https://github.com/SgtBilko76/ARMSX2-3D",
   "source_commit": "f4904cb5e3b322178e3815683e221f3ab9354d2e",
   "target": "macOS arm64 (Apple Silicon M1-M5)",
-  "preview_version": "0.1.0-preview"
+  "preview_version": "0.2.7-preview.1"
 }

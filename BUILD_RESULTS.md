@@ -1,6 +1,10 @@
 # Mac 0.2.7 build record — 24 December 2026 UTC
 
-The Android Extended 0.2.7 engine has been ported to the native Apple Silicon desktop build. The updated application compiled and passed native tests. A corrected packaging run is still required before a 0.2.7 Mac download is available.
+The native Apple Silicon build is now published as [0.2.7-preview.1](https://github.com/antdroidx/ARMSX2-EXTENDED-MAC/releases/tag/v0.2.7-preview.1). [Publishing run 51485270199](https://github.com/antdroidx/ARMSX2-EXTENDED-MAC/actions/runs/51485270199) passed every build, test, signing, packaging and release step.
+
+The downloaded release was independently verified: SHA-256 `a306e766978a5b0580cf28f6c7d1138f313e17bca9345a11116a7023efc8a770`, 35 Mach-O files containing ARM64 code, 52 library references without build-runner paths, bundle version 0.2.7 and matching source-lock metadata. The highest encoded binary minimum is macOS 11.0; gameplay on that OS version has not been tested.
+
+The following sections record the earlier build and infrastructure failures, which the successful publishing run supersedes.
 
 ## Verified engine build
 
@@ -20,7 +24,7 @@ The first run failed **after** compilation and tests, at an additional architect
 lipo "$APP_PATH/Contents/MacOS/$EXECUTABLE" -verify_arch arm64
 ```
 
-The correction is committed. The workflow also saves dependency/compiler caches before packaging and builds the large dependencies for ARM64 only. These updated build/packaging steps still need a completed runner execution.
+The correction is committed. The workflow also saves dependency/compiler caches before packaging and builds the large dependencies for ARM64 only. These updated build/packaging steps subsequently passed in the successful publishing run.
 
 The [macOS 26 retry](https://github.com/antdroidx/ARMSX2-EXTENDED-MAC/actions/runs/51479607406) and [macOS 15 fallback](https://github.com/antdroidx/ARMSX2-EXTENDED-MAC/actions/runs/51482585903) each timed out during runner allocation after 15 minutes. Neither executed a build step; GitHub reported that a hosted runner could not acquire the job after multiple attempts. The workflow supports both runner images and retains all test and signing gates before publication.
 
@@ -28,4 +32,4 @@ Check the [publishing workflow](https://github.com/antdroidx/ARMSX2-EXTENDED-MAC
 
 ## Remaining acceptance
 
-The new archive, checksum, bundle metadata and linked-library layout must be verified after a successful packaging run. Physical M1–M5 Metal rendering/gameplay, controller and save/load acceptance remains unverified. No Mac FPS improvement is claimed. No game, BIOS or texture-pack assets were included in CI or published.
+The new archive, checksum, bundle metadata and linked-library layout have been independently verified. Physical M1–M5 Metal rendering/gameplay, controller and save/load acceptance remains unverified. No Mac FPS improvement is claimed. No game, BIOS or texture-pack assets were included in CI or published.

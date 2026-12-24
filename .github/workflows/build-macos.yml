@@ -65,7 +65,7 @@ jobs:
 
       - name: Cache native dependencies
         id: cache-deps
-        uses: actions/cache@v4
+        uses: actions/cache/restore@v4
         with:
           path: ~/deps
           key: macos-26-arm64-deps-${{ hashFiles('src/.github/workflows/scripts/macos/*', 'src/.github/workflows/scripts/common/*.patch') }}
@@ -75,12 +75,19 @@ jobs:
         working-directory: src
         run: .github/workflows/scripts/macos/build-dependencies-universal.sh "$HOME/deps"
 
+      - name: Save native dependencies before application build
+        if: steps.cache-deps.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: ~/deps
+          key: macos-26-arm64-deps-${{ hashFiles('src/.github/workflows/scripts/macos/*', 'src/.github/workflows/scripts/common/*.patch') }}
+
       - name: Bundle community patch database
         working-directory: src/bin/resources
         run: curl --fail --location --retry 3 https://github.com/PCSX2/pcsx2_patches/releases/latest/download/patches.zip -o patches.zip
 
       - name: Cache compiler objects
-        uses: actions/cache@v4
+        uses: actions/cache/restore@v4
         with:
           path: .ccache
           key: macos-26-arm64-ccache-${{ github.run_id }}
@@ -111,6 +118,12 @@ jobs:
           cmake --build build --target pcsx2-gsrunner --parallel "$(getconf _NPROCESSORS_ONLN)"
           ccache -s
 
+      - name: Save compiler objects before tests and packaging
+        uses: actions/cache/save@v4
+        with:
+          path: .ccache
+          key: macos-26-arm64-ccache-${{ github.run_id }}
+
       - name: Run unit and recompiler tests
         working-directory: src
         run: |
@@ -126,7 +139,7 @@ jobs:
           APP_PATH="$(find src/build -type d \( -name 'ARMSX2.app' -o -name 'PCSX2.app' \) | head -n 1)"
           test -n "$APP_PATH"
           EXECUTABLE="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$APP_PATH/Contents/Info.plist")"
-          lipo -verify_arch arm64 "$APP_PATH/Contents/MacOS/$EXECUTABLE"
+          lipo "$APP_PATH/Contents/MacOS/$EXECUTABLE" -verify_arch arm64
           cp SOURCE_LOCK.json "$APP_PATH/Contents/Resources/ARMSX2-Extended-source-lock.json"
           codesign --force --deep --sign - "$APP_PATH"
           codesign --verify --deep --strict --verbose=2 "$APP_PATH"

@@ -8,6 +8,8 @@ This repository keeps the legacy texture replacement behavior that current upstr
 
 Download `ARMSX2-Extended-macOS-arm64-*.tar.xz` from [GitHub Releases](../../releases), extract it, and open `ARMSX2 Extended.app`.
 
+Use `0.2.7-preview.1` or later for the engine updates described here. The existing `0.1.0-preview` archive uses the older RC4 engine. See the [0.2.7 build record](BUILD_RESULTS.md) and [publishing workflow](../../actions/workflows/build-macos.yml) for validation and package availability.
+
 The preview is ad-hoc signed. If macOS blocks the first launch, right-click the app and choose **Open**, or remove the quarantine attribute:
 
 ```sh
@@ -50,7 +52,7 @@ The build pins `SgtBilko76/ARMSX2-3D` commit `f4904cb5e3b322178e3815683e221f3ab9
 To inspect or replay the overlay locally:
 
 ```sh
-git clone https://github.com/SgtBilko76/ARMSX2-3D.git source
+git clone --recursive https://github.com/SgtBilko76/ARMSX2-3D.git source
 git -C source checkout f4904cb5e3b322178e3815683e221f3ab9354d2e
 python3 scripts/prepare_macos_source.py source
 ```
